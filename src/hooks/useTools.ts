@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchTools, Tool } from '@/services/projectService';
 import { useToast } from '@/hooks/use-toast';

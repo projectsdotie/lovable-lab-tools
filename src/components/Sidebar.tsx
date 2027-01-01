@@ -3,11 +3,9 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { 
-  AlarmClock, 
   Clock, 
   FileText, 
   Database,
-  Download
 } from "lucide-react";
 import { TimeTools } from "./tools/TimeTools";
 import { NotesTools } from "./tools/NotesTools";
@@ -34,11 +32,12 @@ export function Sidebar({ className }: SidebarProps) {
       
       <div className="flex flex-col flex-1 overflow-hidden">
         {/* Tool Navigation */}
-        <div className="flex justify-between p-3 border-b border-border">
+        <div className="flex justify-between p-3 border-b border-border" role="group" aria-label="Workspace tools">
           <Button
             variant={activeTool === "time" ? "default" : "ghost"}
             size="sm"
             onClick={() => handleToolChange("time")}
+            aria-pressed={activeTool === "time"}
             className={cn(
               "flex flex-col items-center gap-1 p-2 h-auto",
               activeTool === "time" ? "bg-primary" : "hover:bg-accent"
@@ -52,6 +51,7 @@ export function Sidebar({ className }: SidebarProps) {
             variant={activeTool === "notes" ? "default" : "ghost"}
             size="sm"
             onClick={() => handleToolChange("notes")}
+            aria-pressed={activeTool === "notes"}
             className={cn(
               "flex flex-col items-center gap-1 p-2 h-auto",
               activeTool === "notes" ? "bg-primary" : "hover:bg-accent"
@@ -65,6 +65,7 @@ export function Sidebar({ className }: SidebarProps) {
             variant={activeTool === "prd" ? "default" : "ghost"}
             size="sm"
             onClick={() => handleToolChange("prd")}
+            aria-pressed={activeTool === "prd"}
             className={cn(
               "flex flex-col items-center gap-1 p-2 h-auto",
               activeTool === "prd" ? "bg-primary" : "hover:bg-accent"
@@ -78,6 +79,7 @@ export function Sidebar({ className }: SidebarProps) {
             variant={activeTool === "sql" ? "default" : "ghost"}
             size="sm"
             onClick={() => handleToolChange("sql")}
+            aria-pressed={activeTool === "sql"}
             className={cn(
               "flex flex-col items-center gap-1 p-2 h-auto",
               activeTool === "sql" ? "bg-primary" : "hover:bg-accent"
@@ -91,6 +93,7 @@ export function Sidebar({ className }: SidebarProps) {
             variant={activeTool === "kb" ? "default" : "ghost"}
             size="sm"
             onClick={() => handleToolChange("kb")}
+            aria-pressed={activeTool === "kb"}
             className={cn(
               "flex flex-col items-center gap-1 p-2 h-auto",
               activeTool === "kb" ? "bg-primary" : "hover:bg-accent"

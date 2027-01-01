@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,10 +28,89 @@ interface Note {
   createdAt: Date;
 }
 
-export function NotesTools() {
+const getCategoryBadgeProps = (
+  category: NoteCategory
+): { variant: "destructive" | "default" | "secondary"; className?: string } => {
+  switch (category) {
+    case "bug":
+      return { variant: "destructive" };
+    case "feature":
+      return { variant: "default" };
+    case "flow":
+      return { variant: "secondary" };
+    case "idea":
+      return {
+        variant: "default",
+        className: "bg-amber-700 text-white hover:bg-amber-800",
+      };
+    default:
+      return { variant: "secondary" };
+  }
+};
+
+const NotesList = React.memo(function NotesList({
+  notes,
+  activeNoteId,
+  onSelect,
+}: {
+  notes: Note[];
+  activeNoteId?: string;
+  onSelect: (note: Note) => void;
+}) {
+  return (
+    <Card className="flex-1 min-h-0 glass">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base">Your Notes</CardTitle>
+      </CardHeader>
+      <ScrollArea className="h-[calc(100%-60px)]">
+        <CardContent>
+          <div className="space-y-2">
+            {notes.map((note) => {
+              const badgeProps = getCategoryBadgeProps(note.category);
+              return (
+                <button
+                  key={note.id}
+                  type="button"
+                  onClick={() => onSelect(note)}
+                  className={cn(
+                    "w-full text-left p-3 rounded-md cursor-pointer transition hover-scale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    activeNoteId === note.id
+                      ? "bg-primary/10 border border-primary/20"
+                      : "hover:bg-accent"
+                  )}
+                >
+                  <div className="flex justify-between items-start">
+                    <h3 className="font-medium truncate">{note.title}</h3>
+                    <Badge
+                      {...badgeProps}
+                      className={cn("ml-2 shrink-0", badgeProps.className)}
+                    >
+                      {note.category}
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                    {note.content}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </ScrollArea>
+    </Card>
+  );
+});
+
+export const NotesTools = React.memo(function NotesTools() {
   const [notes, setNotes] = useState<Note[]>(() => {
-    const savedNotes = localStorage.getItem("lovable-lab-notes");
-    return savedNotes ? JSON.parse(savedNotes) : [];
+    try {
+      const savedNotes = localStorage.getItem("lovable-lab-notes");
+      if (!savedNotes) return [];
+      const parsed: unknown = JSON.parse(savedNotes);
+      return Array.isArray(parsed) ? (parsed as Note[]) : [];
+    } catch {
+      return [];
+    }
   });
   
   const [activeNote, setActiveNote] = useState<Note | null>(null);
@@ -119,16 +198,6 @@ export function NotesTools() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
-  
-  const getCategoryColor = (category: NoteCategory) => {
-    switch (category) {
-      case "bug": return "destructive";
-      case "feature": return "default";
-      case "flow": return "secondary";
-      case "idea": return "bg-yellow-500 text-white hover:bg-yellow-600";
-      default: return "bg-gray-500 text-white hover:bg-gray-600";
-    }
-  };
 
   return (
     <div className="h-full flex flex-col space-y-4 animate-fade-in">
@@ -199,7 +268,7 @@ export function NotesTools() {
             <div className="space-y-2">
               <div className="flex justify-between items-start">
                 <h3 className="text-lg font-medium">{activeNote.title}</h3>
-                <Badge variant={getCategoryColor(activeNote.category) as any}>
+                <Badge {...getCategoryBadgeProps(activeNote.category)}>
                   {activeNote.category}
                 </Badge>
               </div>
@@ -259,40 +328,12 @@ export function NotesTools() {
       
       {/* Notes List */}
       {!isEditing && notes.length > 0 && (
-        <Card className="flex-1 min-h-0 glass">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Your Notes</CardTitle>
-          </CardHeader>
-          <ScrollArea className="h-[calc(100%-60px)]">
-            <CardContent>
-              <div className="space-y-2">
-                {notes.map((note) => (
-                  <div
-                    key={note.id}
-                    onClick={() => setActiveNote(note)}
-                    className={cn(
-                      "p-3 rounded-md cursor-pointer transition hover-scale",
-                      activeNote?.id === note.id
-                        ? "bg-primary/10 border border-primary/20"
-                        : "hover:bg-accent"
-                    )}
-                  >
-                    <div className="flex justify-between items-start">
-                      <h3 className="font-medium truncate">{note.title}</h3>
-                      <Badge variant={getCategoryColor(note.category) as any} className="ml-2 shrink-0">
-                        {note.category}
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                      {note.content}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </ScrollArea>
-        </Card>
+        <NotesList
+          notes={notes}
+          activeNoteId={activeNote?.id}
+          onSelect={setActiveNote}
+        />
       )}
     </div>
   );
-}
+});

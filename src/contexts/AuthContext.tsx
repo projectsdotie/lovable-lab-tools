@@ -1,5 +1,11 @@
-
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -11,9 +17,14 @@ type AuthContextType = {
   signUp: (email: string, password: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
@@ -22,106 +33,119 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (event === 'SIGNED_IN') {
-          toast({
-            title: "Signed in successfully",
-            description: "Welcome back!",
-          });
-        }
-        
-        if (event === 'SIGNED_OUT') {
-          toast({
-            title: "Signed out successfully",
-            description: "Come back soon!",
-          });
-        }
-      }
-    );
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+      if (event === "SIGNED_IN") {
+        toast({
+          title: "Signed in successfully",
+          description: "Welcome back!",
+        });
+      }
+
+      if (event === "SIGNED_OUT") {
+        toast({
+          title: "Signed out successfully",
+          description: "Come back soon!",
+        });
+      }
+    });
+
+    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+      setSession(initialSession);
+      setUser(initialSession?.user ?? null);
       setLoading(false);
     });
 
     return () => subscription.unsubscribe();
   }, [toast]);
 
-  const signUp = async (email: string, password: string) => {
+  const signUp = useCallback(async (email: string, password: string) => {
     try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-      
+      const { error } = await supabase.auth.signUp({ email, password });
       if (error) throw error;
-      
+
       toast({
         title: "Account created successfully",
         description: "Please check your email to confirm your account.",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error creating account",
-        description: error.message,
+        description: getErrorMessage(error, "Unable to create account."),
         variant: "destructive",
       });
       throw error;
     }
-  };
+  }, [toast]);
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string) => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error signing in",
-        description: error.message,
+        description: getErrorMessage(error, "Unable to sign in."),
         variant: "destructive",
       });
       throw error;
     }
-  };
+  }, [toast]);
 
-  const signOut = async () => {
+  const resetPassword = useCallback(async (email: string) => {
     try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth`,
+      });
+      if (error) throw error;
+
+      toast({
+        title: "Password reset requested",
+        description: "If an account exists for that email, a reset link has been sent.",
+      });
+    } catch (error: unknown) {
+      toast({
+        title: "Unable to send reset link",
+        description: getErrorMessage(error, "Please try again."),
+        variant: "destructive",
+      });
+      throw error;
+    }
+  }, [toast]);
+
+  const signOut = useCallback(async () => {
+    try {
+      localStorage.removeItem("currentProject");
+      localStorage.removeItem("lovable-lab-notes");
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error signing out",
-        description: error.message,
+        description: getErrorMessage(error, "Unable to sign out."),
         variant: "destructive",
       });
     }
-  };
+  }, [toast]);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        session,
-        user,
-        loading,
-        signUp,
-        signIn,
-        signOut,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      session,
+      user,
+      loading,
+      signUp,
+      signIn,
+      signOut,
+      resetPassword,
+    }),
+    [session, user, loading, signUp, signIn, signOut, resetPassword]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {

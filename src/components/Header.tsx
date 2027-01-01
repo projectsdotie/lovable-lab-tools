@@ -1,16 +1,14 @@
-import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Moon, Sun, Users, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/UserMenu";
 import { Link } from "react-router-dom";
+import { useTheme } from "@/contexts/ThemeContext";
 import {
   NavigationMenu,
-  NavigationMenuContent,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-  NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 
@@ -19,23 +17,7 @@ interface HeaderProps {
 }
 
 export function Header({ className }: HeaderProps) {
-  const [isDarkMode, setIsDarkMode] = useState(false);
-
-  // Check system preference on initial load
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      setIsDarkMode(isDark);
-      if (isDark) {
-        document.documentElement.classList.add("dark");
-      }
-    }
-  }, []);
-
-  const toggleDarkMode = () => {
-    setIsDarkMode(!isDarkMode);
-    document.documentElement.classList.toggle("dark");
-  };
+  const { isDarkMode, toggleDarkMode } = useTheme();
 
   return (
     <header
@@ -47,7 +29,7 @@ export function Header({ className }: HeaderProps) {
       <div className="flex items-center justify-between w-full">
         <div className="flex items-center space-x-4">
           <h1 className="text-xl font-medium">Lovable Lab Tools</h1>
-          
+
           <NavigationMenu className="ml-6 hidden sm:flex">
             <NavigationMenuList>
               <NavigationMenuItem>
@@ -58,7 +40,7 @@ export function Header({ className }: HeaderProps) {
                   </NavigationMenuLink>
                 </Link>
               </NavigationMenuItem>
-              
+
               <NavigationMenuItem>
                 <Link to="/teams">
                   <NavigationMenuLink className={navigationMenuTriggerStyle()}>
@@ -79,7 +61,7 @@ export function Header({ className }: HeaderProps) {
               Dashboard
             </Link>
           </Button>
-          
+
           <Button variant="ghost" size="sm" asChild>
             <Link to="/teams">
               <Users className="w-4 h-4 mr-1" />
@@ -95,11 +77,15 @@ export function Header({ className }: HeaderProps) {
             className="rounded-full hover:bg-accent"
             asChild
           >
-            <a href="https://discord.gg/JhYNss2P7K" target="_blank" rel="noopener noreferrer">
+            <a
+              href="https://discord.gg/JhYNss2P7K"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Discord
             </a>
           </Button>
-          
+
           <Button
             variant="ghost"
             size="icon"
@@ -113,7 +99,7 @@ export function Header({ className }: HeaderProps) {
               <Moon className="h-5 w-5" />
             )}
           </Button>
-          
+
           <UserMenu />
         </div>
       </div>

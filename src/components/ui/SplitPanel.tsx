@@ -35,7 +35,7 @@ export function SplitPanel({
     <SplitPanelContext.Provider value={{ sidebarOpen, toggleSidebar }}>
       <div
         className={cn(
-          "flex w-full h-screen overflow-hidden bg-background",
+          "flex w-full flex-1 min-h-[calc(100vh-8rem)] overflow-hidden bg-background",
           className
         )}
         style={{
@@ -83,9 +83,9 @@ interface MainContentProps {
 
 export function PanelContent({ children, className }: MainContentProps) {
   return (
-    <main className={cn("flex-1 h-full overflow-hidden", className)}>
+    <div className={cn("flex-1 h-full overflow-hidden", className)}>
       {children}
-    </main>
+    </div>
   );
 }
 

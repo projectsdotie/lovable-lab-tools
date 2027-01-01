@@ -1,144 +1,123 @@
 # Lovable Lab Tools
 
-A comprehensive toolset for AI Builders to enhance development productivity, manage projects, and collaborate with team members.
+A split-screen developer productivity workspace combining a live HTTPS project preview with time tracking, categorised notes, local document template generators, and Supabase-backed project management and sharing.
 
-## Project Info
-
-**URL**: https://lovable.dev/projects/7d300eb1-b8b3-4ff9-a3cb-4d68a8ca186a
-
-## Overview
-
-Lovable Lab Tools is a React-based web application designed to provide AI Builders with a suite of tools for managing development projects. It offers authentication, project management, team collaboration features, and integrates with various development tools.
+---
 
 ## Features
 
-- **User Authentication**: Secure user authentication and authorization
-- **Project Management**: Create, edit, and manage development projects
-- **Team Collaboration**: Share projects and collaborate with team members
-- **Tool Integration**: Access and utilize various development tools
-- **Notifications System**: Real-time notifications for project activities
-- **Profile Management**: Update and customize user profiles
+- **Live Project Preview (`/`):** Load any `https://` site (or `http://localhost` / `127.0.0.1` for local development) in a sandboxed iframe alongside a collapsible tools sidebar.
+- **Time Tools:** Drift-free countdown Timer, Stopwatch, and Alarm with completion chimes and toast notifications.
+- **Structured Notes:** Create, categorise (`Bug`, `Feature`, `Flow`, `Idea`, `General`), edit, delete, and export notes to JSON (`localStorage`, cleared automatically on sign-out).
+- **Local Template Generators:** Deterministic local scaffolding for Product Requirements Documents (PRD), Supabase SQL schemas with RLS policies, and Knowledge Base files with copy and download support.
+- **Authentication & Projects (`/auth`, `/projects`):** Email/password authentication (12+ character policy, password reset, and Terms/Privacy consent), saved projects, and collaborator sharing (`View` / `Edit` access).
+- **GDPR & Legal Controls (`/profile`, `/privacy`, `/terms`, `/cookies`):** Self-service JSON data export (Article 15) and owned-project/local-data deletion (Article 17).
+- **Theme Persistence:** Light and dark mode saved across all routes.
 
-## Technology Stack
+---
 
-- **Frontend**:
-  - React 18 with TypeScript
-  - Vite for build tooling
-  - React Router for navigation
-  - TanStack Query for data fetching
-  - shadcn/ui components with Tailwind CSS
+## Architecture Overview
 
-- **Backend**:
-  - Supabase for authentication, database, and storage
-  - Supabase Edge Functions for server-side processing
-  - PostgreSQL for data storage
+- **Frontend:** React 18, TypeScript, Vite 5, React Router 6, TanStack Query, Tailwind CSS, shadcn/ui (`@radix-ui/*`)
+- **Backend:** Supabase (Authentication, PostgreSQL with Row-Level Security, RPC `get_project_access`)
+- **Hosting & CI:** Netlify (`netlify.toml` SPA fallback + CSP/HSTS/security headers) and GitHub Actions (`.github/workflows/ci.yml`)
+
+### Key Directories
+
+```text
+src/
+├── components/
+│   ├── projects/        # ProjectFormDialog, ProjectShareDialog
+│   ├── tools/           # TimeTools, NotesTools, GeneratorTools
+│   ├── ui/              # shadcn/ui primitives & SplitPanel
+│   ├── ErrorBoundary.tsx
+│   ├── Footer.tsx
+│   ├── Header.tsx
+│   ├── ProjectPreview.tsx
+│   ├── Sidebar.tsx
+│   └── UserMenu.tsx
+├── contexts/            # AuthContext, ThemeContext
+├── hooks/               # useProjects, useTools, useToast
+├── integrations/supabase/
+├── pages/               # Index, Auth, Projects, Teams, Profile, LegalPages, NotFound
+├── services/            # projectService (Supabase CRUD & GDPR export)
+└── utils/               # urlValidation, projectAccess
+tests/                   # Node native test runner unit tests
+```
+
+---
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js (v16+) and npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-- Git
-- Supabase account (for backend services)
+- **Node.js 20+** (Node 22 LTS recommended) and **npm**
+- **Git**
+- A **Supabase** project for authentication and database persistence
 
-### Installation
+### Local Setup
 
-1. Clone the repository:
+1. Clone the repository and enter the project folder:
    ```sh
    git clone <YOUR_GIT_URL>
-   ```
-
-2. Navigate to the project directory:
-   ```sh
    cd lovable-lab-tools
    ```
 
-3. Install dependencies:
+2. Install dependencies:
    ```sh
    npm install
    ```
 
-4. Create a `.env` file in the project root with the following variables (based on `.env_example`):
-   ```
-   # Supabase Configuration
-   VITE_SUPABASE_URL="your-supabase-project-url"
-   VITE_SUPABASE_ANON_KEY="your-supabase-anon-key"
+3. Create a `.env` file in the project root from `.env_example` with your public Supabase client keys (never put `SUPABASE_SERVICE_ROLE_KEY` in client `.env` files):
+   ```env
+   VITE_SUPABASE_URL="https://your-project-ref.supabase.co"
+   VITE_SUPABASE_ANON_KEY="your-public-anon-key"
    ```
 
-5. Start the development server:
+4. Start the development server:
    ```sh
    npm run dev
    ```
 
-6. Open your browser to view the app at: http://localhost:5173/
+5. Open `http://localhost:8080/` in your browser.
 
-## Development Options
+---
 
-### Use Lovable
+## Development & Quality Commands
 
-Visit the [Lovable Project](https://lovable.dev/projects/7d300eb1-b8b3-4ff9-a3cb-4d68a8ca186a) and start prompting.
-Changes made via Lovable will be committed automatically to this repo.
+| Command | Purpose |
+| :--- | :--- |
+| `npm run dev` | Start Vite development server on port `8080` |
+| `npm run type-check` | Run TypeScript compiler checks (`tsc --noEmit`) |
+| `npm run lint` | Run ESLint across the codebase |
+| `npm test` | Run unit tests (`node --test tests/*.test.mjs`) |
+| `npm run build` | Build production bundle into `dist/` with route & vendor chunk splitting |
+| `npm run preview` | Preview the production `dist/` build locally |
 
-### Use your preferred IDE
+---
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## Usage Examples
 
-### Edit a file directly in GitHub
+- **Previewing a local app:** Start your target app locally (e.g. `http://localhost:5173`), paste that URL into the **Project Preview** bar in Lovable Lab Tools, and click **Load**.
+- **Saving & sharing a project:** Sign in at `/auth`, click **Save Project** in the preview header, add a title, description, and tool tags, then manage collaborator `View` or `Edit` access from `/projects`.
+- **Pre-push quality check:**
+  ```sh
+  npm run type-check
+  npm run lint
+  npm test
+  npm run build
+  ```
 
-- Navigate to the desired file(s)
-- Click the "Edit" button (pencil icon) at the top right of the file view
-- Make your changes and commit the changes
+---
 
-### Use GitHub Codespaces
+## Security & Deployment
 
-- Navigate to the main page of your repository
-- Click on the "Code" button (green button) near the top right
-- Select the "Codespaces" tab
-- Click on "New codespace" to launch a new Codespace environment
-- Edit files directly within the Codespace and commit and push your changes once you're done
+- **Security Headers & Routing:** `netlify.toml` configures SPA fallback (`/* -> /index.html` with HTTP 200), HSTS, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and a Content Security Policy scoped to `'self'` and `https://*.supabase.co`.
+- **Secrets Hygiene:** `.env*`, `docs/`, and `docs/SECRETS.md` are excluded from Git via `.gitignore`. Keep server-side credentials strictly in Supabase or hosting environment variables.
+- **CI Pipeline:** `.github/workflows/ci.yml` runs `type-check`, `lint`, `build`, `test`, and `npm audit --audit-level=high` on pushes and pull requests to `main`.
 
-## Deployment
-
-1. Build the production version:
-   ```sh
-   npm run build
-   ```
-
-2. To deploy via Lovable:
-   - Open [Lovable](https://lovable.dev/projects/7d300eb1-b8b3-4ff9-a3cb-4d68a8ca186a)
-   - Click on Share -> Publish
-
-3. For custom domains, we recommend using Netlify. Visit our docs for more details: [Custom domains](https://docs.lovable.dev/tips-tricks/custom-domain/)
-
-## Environment Variables
-
-```
-# Supabase Configuration
-VITE_SUPABASE_URL="your-supabase-project-url"
-VITE_SUPABASE_ANON_KEY="your-supabase-anon-key"
-SUPABASE_SERVICE_ROLE_KEY="your-supabase-service-role-key"
-
-# Email Service (for notifications via Edge Functions)
-EMAIL_API_KEY="your-email-service-api-key"
-EMAIL_FROM="notifications@yourdomain.com"
-
-# OAuth Providers (Optional - Add if using social logins)
-# GOOGLE_CLIENT_ID="your-google-client-id"
-# GOOGLE_CLIENT_SECRET="your-google-client-secret"
-# GITHUB_CLIENT_ID="your-github-client-id"
-# GITHUB_CLIENT_SECRET="your-github-client-secret"
-```
-
-## Contributing
-
-We welcome contributions to improve Lovable Lab Tools! Please follow these steps:
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazing-feature`
-3. Make your changes and commit them: `git commit -m 'Add some amazing feature'`
-4. Push to the branch: `git push origin feature/amazing-feature`
-5. Open a Pull Request
+---
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the MIT License.

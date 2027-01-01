@@ -6,19 +6,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { ExternalLink, ArrowRight, Save } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { validatePreviewUrl } from "@/utils/urlValidation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useTools } from "@/hooks/useTools";
-import { Badge } from "@/components/ui/badge";
 import { useProjects } from "@/hooks/useProjects";
 import { Checkbox } from "@/components/ui/checkbox";
-import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 interface ProjectPreviewProps {
   className?: string;
@@ -51,12 +44,11 @@ export function ProjectPreview({ className }: ProjectPreviewProps) {
         
         // Update URL if it exists in the saved project
         if (projectData.url) {
-          let processedUrl = projectData.url.trim();
-          if (processedUrl && !processedUrl.startsWith('http://') && !processedUrl.startsWith('https://')) {
-            processedUrl = `https://${processedUrl}`;
+          const checked = validatePreviewUrl(String(projectData.url));
+          if (checked.valid && checked.url) {
+            setUrl(checked.url);
+            setCurrentUrl(checked.url);
           }
-          setUrl(processedUrl);
-          setCurrentUrl(processedUrl);
         }
       } catch (error) {
         console.error("Error loading saved project data:", error);
@@ -70,14 +62,18 @@ export function ProjectPreview({ className }: ProjectPreviewProps) {
   
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    let processedUrl = url.trim();
-    
-    // Add https:// if no protocol is specified
-    if (processedUrl && !processedUrl.startsWith('http://') && !processedUrl.startsWith('https://')) {
-      processedUrl = `https://${processedUrl}`;
+    const checked = validatePreviewUrl(url);
+    if (!checked.valid || !checked.url) {
+      toast({
+        title: "Invalid preview URL",
+        description: checked.error || "Please enter a valid HTTPS URL.",
+        variant: "destructive",
+      });
+      return;
     }
-    
-    setCurrentUrl(processedUrl);
+
+    setUrl(checked.url);
+    setCurrentUrl(checked.url);
   };
   
   const handleOpenExternal = () => {
@@ -170,25 +166,27 @@ export function ProjectPreview({ className }: ProjectPreviewProps) {
             <ArrowRight className="h-4 w-4 mr-1" />
             Load
           </Button>
-          <Button 
-            type="button" 
-            size="sm" 
-            variant="outline" 
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
             onClick={handleOpenExternal}
             title="Open in new tab"
+            aria-label="Open preview URL in new tab"
           >
             <ExternalLink className="h-4 w-4" />
           </Button>
         </form>
       </div>
-      
+
       <div className="flex-1 p-4 overflow-hidden">
         <div className="h-full w-full rounded-lg border border-border overflow-hidden shadow-sm animate-scale-in">
           <iframe
             src={currentUrl}
             className="w-full h-full"
-            title="Lovable Project Preview"
-            sandbox="allow-same-origin allow-scripts allow-forms"
+            title="Project Preview"
+            sandbox="allow-scripts allow-forms allow-popups"
+            referrerPolicy="no-referrer"
             loading="lazy"
           />
         </div>

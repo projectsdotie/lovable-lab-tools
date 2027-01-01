@@ -1,7 +1,6 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Project } from '@/types/projectAccess';
 import { saveProject, fetchUserProjects } from '@/services/projectService';
 import { useToast } from '@/hooks/use-toast';
 

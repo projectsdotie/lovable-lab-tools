@@ -43,7 +43,11 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+        <Button
+          variant="ghost"
+          className="relative h-9 w-9 rounded-full"
+          aria-label="Open user menu"
+        >
           <Avatar className="h-9 w-9">
             <AvatarImage src={user.user_metadata?.avatar_url} alt={user.email || ""} />
             <AvatarFallback>{user.email ? getInitials(user.email) : "U"}</AvatarFallback>

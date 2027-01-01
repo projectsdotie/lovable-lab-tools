@@ -1,14 +1,37 @@
-
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AlarmClock, Pause, Play, RotateCcw, Clock } from "lucide-react";
+import { AlarmClock, Pause, Play, RotateCcw } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
-export function TimeTools() {
+function playCompletionChime() {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.5);
+  } catch {
+    // Ignore audio context restrictions
+  }
+}
+
+export const TimeTools = React.memo(function TimeTools() {
   return (
     <div className="space-y-4 animate-fade-in">
       <Tabs defaultValue="timer" className="w-full">
@@ -17,22 +40,22 @@ export function TimeTools() {
           <TabsTrigger value="stopwatch">Stopwatch</TabsTrigger>
           <TabsTrigger value="alarm">Alarm</TabsTrigger>
         </TabsList>
-        
+
         <TabsContent value="timer" className="mt-4">
           <Timer />
         </TabsContent>
-        
+
         <TabsContent value="stopwatch" className="mt-4">
           <Stopwatch />
         </TabsContent>
-        
+
         <TabsContent value="alarm" className="mt-4">
           <Alarm />
         </TabsContent>
       </Tabs>
     </div>
   );
-}
+});
 
 function Timer() {
   const [minutes, setMinutes] = useState(25);
@@ -40,32 +63,41 @@ function Timer() {
   const [isActive, setIsActive] = useState(false);
   const [timeLeft, setTimeLeft] = useState(minutes * 60 + seconds);
   const intervalRef = useRef<number | null>(null);
+  const endTimeRef = useRef<number>(0);
+  const { toast } = useToast();
 
   useEffect(() => {
-    setTimeLeft(minutes * 60 + seconds);
-  }, [minutes, seconds]);
-
-  useEffect(() => {
-    if (isActive && timeLeft > 0) {
-      intervalRef.current = window.setInterval(() => {
-        setTimeLeft((prevTime) => {
-          if (prevTime <= 1) {
-            clearInterval(intervalRef.current as number);
-            setIsActive(false);
-            // Play sound or notification here
-            return 0;
-          }
-          return prevTime - 1;
-        });
-      }, 1000);
-    } else if (!isActive && intervalRef.current) {
-      clearInterval(intervalRef.current);
+    if (!isActive) {
+      setTimeLeft(minutes * 60 + seconds);
     }
-    
+  }, [minutes, seconds, isActive]);
+
+  useEffect(() => {
+    if (!isActive) {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      return;
+    }
+
+    endTimeRef.current = Date.now() + timeLeft * 1000;
+    intervalRef.current = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
+      setTimeLeft(remaining);
+      if (remaining === 0) {
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        setIsActive(false);
+        playCompletionChime();
+        toast({
+          title: "Timer complete",
+          description: "Your countdown timer has finished.",
+        });
+      }
+    }, 250);
+
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [isActive, timeLeft]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, toast]);
 
   const formatTime = () => {
     const mins = Math.floor(timeLeft / 60);
@@ -74,7 +106,7 @@ function Timer() {
   };
 
   const handleStart = () => {
-    setIsActive(true);
+    if (timeLeft > 0) setIsActive(true);
   };
 
   const handlePause = () => {
@@ -100,7 +132,9 @@ function Timer() {
                   min="0"
                   max="59"
                   value={minutes}
-                  onChange={(e) => setMinutes(parseInt(e.target.value) || 0)}
+                  onChange={(e) =>
+                    setMinutes(Math.max(0, Math.min(59, parseInt(e.target.value, 10) || 0)))
+                  }
                   disabled={isActive}
                   className="text-center"
                 />
@@ -113,14 +147,16 @@ function Timer() {
                   min="0"
                   max="59"
                   value={seconds}
-                  onChange={(e) => setSeconds(parseInt(e.target.value) || 0)}
+                  onChange={(e) =>
+                    setSeconds(Math.max(0, Math.min(59, parseInt(e.target.value, 10) || 0)))
+                  }
                   disabled={isActive}
                   className="text-center"
                 />
               </div>
             </div>
 
-            <div className="text-5xl font-light tracking-tight">
+            <div className="text-5xl font-light tracking-tight" aria-live="polite">
               {formatTime()}
             </div>
           </div>
@@ -149,61 +185,66 @@ function Stopwatch() {
   const [time, setTime] = useState(0);
   const [isActive, setIsActive] = useState(false);
   const intervalRef = useRef<number | null>(null);
+  const startTimeRef = useRef<number>(0);
 
   useEffect(() => {
     if (isActive) {
+      startTimeRef.current = Date.now() - time * 1000;
       intervalRef.current = window.setInterval(() => {
-        setTime((prevTime) => prevTime + 1);
-      }, 1000);
-    } else if (!isActive && intervalRef.current) {
+        setTime(Math.floor((Date.now() - startTimeRef.current) / 1000));
+      }, 250);
+    } else if (intervalRef.current) {
       clearInterval(intervalRef.current);
     }
-    
+
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
 
   const formatTime = () => {
     const hours = Math.floor(time / 3600);
     const minutes = Math.floor((time % 3600) / 60);
     const seconds = time % 60;
-    
-    return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-  };
 
-  const handleStart = () => {
-    setIsActive(true);
-  };
-
-  const handlePause = () => {
-    setIsActive(false);
-  };
-
-  const handleReset = () => {
-    setIsActive(false);
-    setTime(0);
+    return `${hours.toString().padStart(2, "0")}:${minutes
+      .toString()
+      .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
   };
 
   return (
     <Card className="glass">
       <CardContent className="pt-6">
         <div className="text-center space-y-6">
-          <div className="text-6xl font-light tracking-tighter">
+          <div className="text-6xl font-light tracking-tighter" aria-live="polite">
             {formatTime()}
           </div>
 
           <div className="flex justify-center space-x-2">
             {!isActive ? (
-              <Button onClick={handleStart} size="sm" className="gap-1">
+              <Button onClick={() => setIsActive(true)} size="sm" className="gap-1">
                 <Play className="h-4 w-4" /> Start
               </Button>
             ) : (
-              <Button onClick={handlePause} size="sm" variant="secondary" className="gap-1">
+              <Button
+                onClick={() => setIsActive(false)}
+                size="sm"
+                variant="secondary"
+                className="gap-1"
+              >
                 <Pause className="h-4 w-4" /> Pause
               </Button>
             )}
-            <Button onClick={handleReset} size="sm" variant="outline" className="gap-1">
+            <Button
+              onClick={() => {
+                setIsActive(false);
+                setTime(0);
+              }}
+              size="sm"
+              variant="outline"
+              className="gap-1"
+            >
               <RotateCcw className="h-4 w-4" /> Reset
             </Button>
           </div>
@@ -218,25 +259,32 @@ function Alarm() {
   const [isSet, setIsSet] = useState(false);
   const [status, setStatus] = useState("");
   const intervalRef = useRef<number | null>(null);
+  const { toast } = useToast();
 
   const setAlarm = () => {
     if (!alarmTime) {
       setStatus("Please set a time");
       return;
     }
-    
+
     setIsSet(true);
     setStatus(`Alarm set for ${alarmTime}`);
-    
-    // Check every second if the alarm time has been reached
+
     intervalRef.current = window.setInterval(() => {
       const now = new Date();
-      const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
-      
+      const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now
+        .getMinutes()
+        .toString()
+        .padStart(2, "0")}`;
+
       if (currentTime === alarmTime) {
         setStatus("Time's up!");
-        // Play sound or notification here
-        clearInterval(intervalRef.current as number);
+        playCompletionChime();
+        toast({
+          title: "Alarm",
+          description: `Your ${alarmTime} alarm is ringing.`,
+        });
+        if (intervalRef.current) clearInterval(intervalRef.current);
         setIsSet(false);
       }
     }, 1000);
@@ -247,7 +295,7 @@ function Alarm() {
       clearInterval(intervalRef.current);
     }
     setIsSet(false);
-    setStatus("Alarm canceled");
+    setStatus("Alarm cancelled");
   };
 
   useEffect(() => {
@@ -276,10 +324,13 @@ function Alarm() {
             </div>
 
             {status && (
-              <div className={cn(
-                "text-sm font-medium",
-                status.includes("up") ? "text-green-500" : ""
-              )}>
+              <div
+                aria-live="polite"
+                className={cn(
+                  "text-sm font-medium",
+                  status.includes("up") ? "text-green-600 dark:text-green-400" : ""
+                )}
+              >
                 {status}
               </div>
             )}

@@ -1,4 +1,8 @@
-# Logs
+# ==============================================================================
+# Master .gitignore – Security, Hygiene & Build Exclusion Standards
+# ==============================================================================
+
+# 1. Logs & Diagnostics
 logs
 *.log
 npm-debug.log*
@@ -7,23 +11,119 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# 2. Dependencies & Build Artifacts
+node_modules/
+dist/
+dist-ssr/
+.cache/
+.vite/
+*.tsbuildinfo
+.eslintcache
 
-# Editor directories and files
+# 3. Environment Variables & Sensitive Credentials
+.env
+.env.*
+*.local
+.dev.vars
+!.env.example
+!.env_example
+
+# 4. Internal Documentation, Notes & Secrets Store
+docs/
+SECRETS.md
+notes.md
+*.notes
+*.todo
+task.md
+
+# 5. Shared Workspace
+.all/
+
+# 6. Agent, Assistant & Tooling State
+.agents/
+.claude/
+.gemini/
+.codex/
+.cursor/
+.playwright-mcp/
+.mcp.json
+skills-lock.json
+
+# 7. Machine-Local IDE Linkage Files (absolute links to .all; not needed to build or deploy)
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+
+# 8. Testing Artifacts, Local Deployment Caches & Backups
+.netlify/
+.vercel/
+.wrangler/
+playwright-report/
+test-results/
+blob-report/
+coverage/
+backup/
+backups/
+Testing/
+tmp/
+temp/
+scratch/
+*.tmp
+
+# 9. Certificates, Keystores & Private Keys
+*.pem
+*.key
+*.cert
+*.cer
+*.crt
+*.der
+*.p8
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+*.keystore
+*.jks
+*.secret
+*.secrets
+
+# 10. Local Databases, Dumps, Archives & Backups
+*.sqlite
+*.sqlite3
+*.db
+*.sql
+!**/migrations/*.sql
+*.dump
+*.bak
+*.backup
+*.old
+*.orig
+*.patch
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+.prompts/
+*.prompt
+*.prompts
+
+# 11. IDE, Workspace & Operating System Files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
+*.code-workspace
+*.sublime-workspace
+*.sublime-project
 .DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
-
-# Environment variables
-.env
-.env.*
-!.env.example
